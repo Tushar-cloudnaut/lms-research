@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moodle &amp; Open edX — A Plain-English Walkthrough</title>
+<style>
+  :root{
+    --bg:#f7f8fb; --card:#ffffff; --text:#1d2433; --muted:#566074; --line:#dde2ec;
+    --moodle:#b45309; --moodle-bg:#fff4e5;
+    --edx:#1d4ed8; --edx-bg:#e8f0ff;
+    --ok:#047857; --ok-bg:#e6f7f0; --warn:#9a3412; --warn-bg:#fff1e6;
+    --code-bg:#0f172a; --code-text:#e2e8f0;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e1320; --card:#161d2e; --text:#e6eaf3; --muted:#a3adc2; --line:#2a3550;
+      --moodle:#fbbf6a; --moodle-bg:#2b2112;
+      --edx:#8fb4ff; --edx-bg:#14213f;
+      --ok:#5eead4; --ok-bg:#10302c; --warn:#fdba74; --warn-bg:#33200f;
+      --code-bg:#0a0f1c; --code-text:#e2e8f0;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  a{color:var(--edx)}
+  .skip{position:absolute;left:-999px;top:0;background:#000;color:#fff;padding:.5rem 1rem;z-index:99}
+  .skip:focus{left:0}
+  header.hero{padding:3rem 1.25rem 2rem;text-align:center;background:linear-gradient(135deg,var(--moodle-bg),var(--edx-bg));border-bottom:1px solid var(--line)}
+  header.hero h1{margin:0 0 .5rem;font-size:2.1rem;line-height:1.2}
+  header.hero p{margin:.25rem auto;max-width:44rem;color:var(--muted)}
+  nav.toc{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--line);padding:.6rem 1rem;display:flex;gap:.4rem;flex-wrap:wrap;justify-content:center}
+  nav.toc a{padding:.3rem .7rem;border-radius:999px;text-decoration:none;font-size:.9rem;border:1px solid var(--line);color:var(--text)}
+  nav.toc a:hover,nav.toc a:focus{background:var(--edx-bg);outline:2px solid var(--edx)}
+  main{max-width:56rem;margin:0 auto;padding:1rem 1.25rem 4rem}
+  section{margin-top:3rem}
+  h2{font-size:1.7rem;margin:0 0 .25rem;line-height:1.25}
+  h3{font-size:1.25rem;margin:2rem 0 .4rem}
+  h4{margin:1.2rem 0 .3rem;font-size:1.05rem}
+  .lead{color:var(--muted);margin-top:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.25rem;margin:1rem 0}
+  .simple{background:var(--ok-bg);border-left:5px solid var(--ok);border-radius:10px;padding:.8rem 1rem;margin:1rem 0}
+  .simple strong.t{color:var(--ok)}
+  .careful{background:var(--warn-bg);border-left:5px solid var(--warn);border-radius:10px;padding:.8rem 1rem;margin:1rem 0}
+  .careful strong.t{color:var(--warn)}
+  .tag{display:inline-block;font-size:.8rem;font-weight:700;padding:.1rem .6rem;border-radius:999px;vertical-align:middle}
+  .tag.m{background:var(--moodle-bg);color:var(--moodle);border:1px solid var(--moodle)}
+  .tag.e{background:var(--edx-bg);color:var(--edx);border:1px solid var(--edx)}
+  .grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
+  .grid .card{margin:0}
+  .grid h4{margin-top:0}
+  table{width:100%;border-collapse:collapse;margin:1rem 0;background:var(--card);border-radius:10px;overflow:hidden;font-size:.95rem}
+  th,td{padding:.6rem .75rem;border:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:var(--edx-bg)}
+  .scroll{overflow-x:auto}
+  pre{background:var(--code-bg);color:var(--code-text);padding:1rem;border-radius:10px;overflow-x:auto;font-size:.88rem;line-height:1.5}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em}
+  p code,li code,td code{background:var(--edx-bg);padding:.1rem .35rem;border-radius:5px}
+  ul,ol{padding-left:1.4rem}
+  li{margin:.25rem 0}
+  /* diagrams built from boxes */
+  .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:.5rem;margin:1rem 0}
+  .flow .box{flex:1 1 9rem;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:.6rem .7rem;text-align:center;font-size:.92rem}
+  .flow .box small{display:block;color:var(--muted);font-size:.8rem}
+  .flow .arrow{align-self:center;font-size:1.4rem;color:var(--muted)}
+  .box.m{border-color:var(--moodle);background:var(--moodle-bg)}
+  .box.e{border-color:var(--edx);background:var(--edx-bg)}
+  .box.g{border-color:var(--ok);background:var(--ok-bg)}
+  .layers{display:flex;flex-direction:column;gap:.4rem;margin:1rem 0}
+  .layers .box{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:.6rem .8rem}
+  .layers .box b{display:block}
+  .layers .box span{color:var(--muted);font-size:.9rem}
+  .tree{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem;overflow-x:auto;white-space:pre;line-height:1.5}
+  footer{border-top:1px solid var(--line);padding:1.5rem 1.25rem;text-align:center;color:var(--muted);font-size:.9rem}
+  @media print{nav.toc{display:none}body{background:#fff}.card,.simple,.careful{break-inside:avoid}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="hero">
+  <h1>Moodle &amp; Open edX<br>A plain-English walkthrough</h1>
+  <p>What these two systems are, how they are built, how we downloaded and started them on your computer, and where everything is stored.</p>
+  <p><small>Written for someone new to this. Technical words are explained the first time they appear, and there is a glossary at the end.</small></p>
+</header>
+
+<nav class="toc" aria-label="Page sections">
+  <a href="#big-picture">Big picture</a>
+  <a href="#what-is-lms">What is an LMS?</a>
+  <a href="#docker">Docker in 1 minute</a>
+  <a href="#moodle">Moodle</a>
+  <a href="#openedx">Open edX</a>
+  <a href="#compare">Side by side</a>
+  <a href="#where">Where things live</a>
+  <a href="#daily">Daily commands</a>
+  <a href="#lessons">What we learned</a>
+  <a href="#glossary">Glossary</a>
+</nav>
+
+<main id="main">
+
+<!-- ============ BIG PICTURE ============ -->
+<section id="big-picture">
+  <h2>1. The big picture</h2>
+  <p class="lead">What this whole project is, in four sentences.</p>
+  <div class="card">
+    <ol>
+      <li>We want to <strong>build our own learning platform</strong> later, using Node.js and TypeScript.</li>
+      <li>Before building, we <strong>study two mature, real-world platforms</strong>: <span class="tag m">Moodle</span> and <span class="tag e">Open edX</span>. We learn what they have and how they are designed.</li>
+      <li>We <strong>downloaded both</strong>, <strong>ran both on your computer</strong>, and <strong>wrote research notes</strong> about how they work.</li>
+      <li>We have <strong>not started building our own platform yet</strong>. This is the research phase.</li>
+    </ol>
+  </div>
+
+  <div class="flow" role="img" aria-label="Flow: study Moodle and Open edX, write notes, then later build our own Node.js LMS">
+    <div class="box m"><b>Moodle</b><small>study + run it</small></div>
+    <div class="arrow" aria-hidden="true">+</div>
+    <div class="box e"><b>Open edX</b><small>study + run it</small></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="box g"><b>Research notes</b><small>what we learned</small></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="box"><b>Our own LMS</b><small>later, Node.js / TypeScript</small></div>
+  </div>
+</section>
+
+<!-- ============ WHAT IS AN LMS ============ -->
+<section id="what-is-lms">
+  <h2>2. What is an LMS?</h2>
+  <p class="lead">LMS stands for <strong>Learning Management System</strong>. It is the website a school or company uses to run online learning.</p>
+  <div class="card">
+    <p>Think of an LMS as a <strong>school building on the internet</strong>:</p>
+    <ul>
+      <li><strong>Teachers</strong> create courses: lessons, videos, quizzes, assignments.</li>
+      <li><strong>Students</strong> sign up (this is called <em>enrolling</em>), study, and submit work.</li>
+      <li><strong>The system</strong> keeps track of who is allowed to do what, who finished what, and what grade each person got.</li>
+      <li><strong>Admins</strong> keep the whole thing running.</li>
+    </ul>
+  </div>
+  <h3>Things almost every LMS must do</h3>
+  <div class="grid">
+    <div class="card"><h4>Accounts &amp; login</h4><p>Know who you are and keep you signed in.</p></div>
+    <div class="card"><h4>Courses &amp; content</h4><p>Organize lessons into sections and activities.</p></div>
+    <div class="card"><h4>Enrollment</h4><p>Let people join a course, or add them manually.</p></div>
+    <div class="card"><h4>Roles &amp; permissions</h4><p>Teachers can edit, students can only view, and so on.</p></div>
+    <div class="card"><h4>Quizzes, grading &amp; progress</h4><p>Record answers, calculate grades, show progress.</p></div>
+    <div class="card"><h4>Files &amp; media</h4><p>Store uploaded documents, images, and videos safely.</p></div>
+    <div class="card"><h4>Background jobs</h4><p>Send emails, build reports, and clean up while nobody is watching.</p></div>
+    <div class="card"><h4>Plugins</h4><p>Let others add features without changing the core.</p></div>
+  </div>
+</section>
+
+<!-- ============ DOCKER ============ -->
+<section id="docker">
+  <h2>3. Docker in one minute</h2>
+  <p class="lead">Both systems run using Docker, so it helps to understand it first.</p>
+  <div class="card">
+    <p>Moodle needs a web server, a database, and the right version of PHP. Open edX needs even more: two kinds of databases, a job runner, a search engine, and more. Installing all of that by hand on your computer would be slow and messy.</p>
+    <p><strong>Docker solves this with "containers".</strong> A container is a small sealed box with one program inside it, already set up. Many boxes can run side by side and talk to each other.</p>
+  </div>
+  <div class="simple"><strong class="t">In simple words:</strong> a Docker <em>image</em> is like a recipe plus ingredients, already packed. A <em>container</em> is the meal made from it. You can stop it, start it, or throw it away without messing up the rest of your computer.</div>
+  <table>
+    <thead><tr><th>Word</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Image</td><td>A downloaded, ready-to-run package of a program.</td></tr>
+      <tr><td>Container</td><td>A running copy of an image.</td></tr>
+      <tr><td>Volume / mounted folder</td><td>A place on your disk where a container keeps its data, so the data survives when the container stops.</td></tr>
+      <tr><td>Port</td><td>A numbered "door" on your computer. Moodle uses door 8000. Open edX uses the normal web doors, 80 and 443.</td></tr>
+    </tbody>
+  </table>
+  <div class="careful"><strong class="t">Important:</strong> <code>stop</code> keeps your data. <code>down</code> removes the containers. <code>down -v</code> also <strong>deletes the data</strong>. We never use <code>down -v</code> without asking you first.</div>
+</section>
+
+<!-- ============ MOODLE ============ -->
+<section id="moodle">
+  <h2><span class="tag m">Moodle</span> 4. Moodle, explained</h2>
+  <p class="lead">Moodle is the most widely used open-source learning platform. It is one big program written in <strong>PHP</strong>, with <strong>one database</strong>. It has been developed for over 20 years.</p>
+
+  <h3>4.1 The big idea: a small core, and plugins for everything</h3>
+  <div class="card">
+    <p>Moodle has a small <strong>core</strong> that handles the basics: logins, courses, permissions, files. Almost everything else is a <strong>plugin</strong> that snaps into a slot in the core. There are <strong>47 kinds of plugin slots</strong>.</p>
+  </div>
+  <div class="simple"><strong class="t">In simple words:</strong> think of a power strip. The core is the strip. Each plugin (a quiz, a forum, a login method) is a device you plug in. You can add or remove devices without rebuilding the strip.</div>
+
+  <h4>What Moodle has (examples of plugin kinds)</h4>
+  <div class="grid">
+    <div class="card"><h4>Activities</h4><p>Assignment, Quiz, Forum, Lesson, Workshop, and more. These are what students actually do inside a course.</p></div>
+    <div class="card"><h4>Blocks</h4><p>Small boxes on a page: calendar, upcoming events, recent activity.</p></div>
+    <div class="card"><h4>Login methods</h4><p>Email accounts, single sign-on, and other ways to prove who you are.</p></div>
+    <div class="card"><h4>Enrollment methods</h4><p>Manual, self sign-up, by cohort, and others. They decide how people join a course.</p></div>
+    <div class="card"><h4>Themes</h4><p>The look and feel of the site.</p></div>
+    <div class="card"><h4>Course formats</h4><p>How a course page is laid out: by topics, by weeks, and so on.</p></div>
+    <div class="card"><h4>Reports &amp; analytics</h4><p>Logs, grades, and activity reports.</p></div>
+    <div class="card"><h4>Question types</h4><p>Multiple choice, short answer, matching, and others for quizzes.</p></div>
+  </div>
+
+  <h3>4.2 How Moodle is built (the layers)</h3>
+  <div class="layers" role="img" aria-label="Moodle layers: browser, web server with PHP, Moodle core with plugins, database and file storage">
+    <div class="box"><b>1. Your browser</b><span>You type http://localhost:8000</span></div>
+    <div class="box m"><b>2. Web server + PHP</b><span>Receives the request and runs Moodle's PHP code</span></div>
+    <div class="box m"><b>3. Moodle core + plugins</b><span>Checks who you are, what you may do, then builds the page</span></div>
+    <div class="box g"><b>4. PostgreSQL database</b><span>Courses, users, grades, settings: about 494 tables</span></div>
+    <div class="box g"><b>5. File storage ("moodledata")</b><span>Uploaded files, caches, temporary files</span></div>
+  </div>
+
+  <h3>4.3 What happens when you open a Moodle page</h3>
+  <div class="flow" role="img" aria-label="Moodle request steps: request arrives, load config and setup, check login and permission, run the page code, build HTML, send page back">
+    <div class="box"><b>Request</b><small>you click a link</small></div><div class="arrow" aria-hidden="true">→</div>
+    <div class="box m"><b>Start-up</b><small>load config, connect to database</small></div><div class="arrow" aria-hidden="true">→</div>
+    <div class="box m"><b>Who are you?</b><small>login &amp; session</small></div><div class="arrow" aria-hidden="true">→</div>
+    <div class="box m"><b>May you?</b><small>role &amp; permission check</small></div><div class="arrow" aria-hidden="true">→</div>
+    <div class="box m"><b>Build page</b><small>templates</small></div><div class="arrow" aria-hidden="true">→</div>
+    <div class="box"><b>Page shown</b></div>
+  </div>
+  <p>Moodle has no single "front door" file. Each page is its own PHP file, and every one of them starts by loading the same setup code. That is a PHP-era design choice.</p>
+
+  <h3>4.4 How Moodle decides who can do what</h3>
+  <div class="card">
+    <p>Moodle uses a <strong>tree of "contexts"</strong>: the whole site, then a category, then a course, then one activity. A role (like Teacher) given at the course level automatically applies to everything inside that course.</p>
+    <div class="flow" role="img" aria-label="Context tree: site, category, course, activity">
+      <div class="box m"><b>Site</b></div><div class="arrow" aria-hidden="true">→</div>
+      <div class="box m"><b>Category</b></div><div class="arrow" aria-hidden="true">→</div>
+      <div class="box m"><b>Course</b></div><div class="arrow" aria-hidden="true">→</div>
+      <div class="box m"><b>Activity</b></div>
+    </div>
+    <p>Every page asks the same single question: <em>"does this user have this capability here?"</em> That one question is used for web pages, the API, and file downloads. It is easy to reason about.</p>
+  </div>
+  <div class="simple"><strong class="t">In simple words:</strong> like keys in a building. A key for the whole building opens every room. A key for one floor only opens that floor.</div>
+
+  <h3>4.5 How a course is organized</h3>
+  <div class="tree">Category   (e.g. "Science")
+ └─ Course   (e.g. "Biology 101")
+     ├─ Section 1 "Cells"
+     │    ├─ Activity: Reading (a file)
+     │    └─ Activity: Quiz
+     └─ Section 2 "Genetics"
+          ├─ Activity: Forum
+          └─ Activity: Assignment</div>
+  <p>Because reading all of this from the database on every page view would be slow, Moodle keeps a ready-made cached copy of each course's layout.</p>
+
+  <h3>4.6 Background work</h3>
+  <p>Heavy jobs (sending emails, cleanups, reports) must not slow down your page. Moodle puts them in a to-do list in its database. A program called <strong>cron</strong> checks the list regularly and does the jobs. There are one-off jobs ("adhoc tasks") and repeating jobs ("scheduled tasks").</p>
+
+  <h3>4.7 Files</h3>
+  <p>Uploaded files are stored by a <strong>content fingerprint</strong>. If ten people upload the same PDF, Moodle stores the bytes once and keeps ten references to it. The database stores the details (name, owner, where it is used), and the actual bytes sit in the <code>moodledata</code> folder.</p>
+
+  <h3>4.8 How the frontend and the API work</h3>
+  <ul>
+    <li><strong>Pages</strong> are built on the server with templates (Mustache), plus JavaScript modules that add interactivity.</li>
+    <li><strong>One API</strong> (called "external functions") serves the website's own AJAX calls, the mobile app, and outside systems. They all share the same permission checks.</li>
+  </ul>
+
+  <h3>4.9 How we set Moodle up</h3>
+  <ol>
+    <li><strong>Downloaded Moodle's code</strong> with <code>git clone</code>, using the stable 4.5 branch (<code>MOODLE_405_STABLE</code>). It lives in <code>LMS/moodle</code> (about 1.4 GB).</li>
+    <li><strong>Downloaded Moodle's official Docker kit</strong> (<code>moodle-docker</code>) into <code>LMS/moodle-docker</code>. It is a ready-made recipe for the containers.</li>
+    <li><strong>Wrote a small settings file</strong>, <code>moodle-docker/env.local.sh</code>. It chooses PostgreSQL, port 8000, and the project name <code>moodlelms</code>.</li>
+    <li><strong>Added one file to Moodle</strong>: <code>moodle/config.php</code>, copied from the official template. No Moodle source code was changed.</li>
+    <li><strong>Started the containers</strong> and ran Moodle's one-time installer, which creates the database tables and the admin account.</li>
+    <li><strong>Checked it in the browser</strong> at http://localhost:8000.</li>
+  </ol>
+
+  <h3>4.10 The 5 containers Moodle runs</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Container</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>moodlelms-webserver-1</code></td><td>Apache + PHP. Runs Moodle's code from your <code>LMS/moodle</code> folder.</td></tr>
+      <tr><td><code>moodlelms-db-1</code></td><td>PostgreSQL 17 database. Holds all the Moodle data.</td></tr>
+      <tr><td><code>moodlelms-mailpit-1</code></td><td>Catches outgoing emails so you can read them without sending real mail. See <code>http://localhost:8000/_/mail</code>.</td></tr>
+      <tr><td><code>moodlelms-exttests-1</code></td><td>Helper for Moodle's automated tests.</td></tr>
+      <tr><td><code>moodlelms-selenium-1</code></td><td>A browser used for automated tests.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>4.11 How you use it</h3>
+  <ul>
+    <li>Open <a href="http://localhost:8000">http://localhost:8000</a></li>
+    <li>Log in with <code>admin</code> / <code>&lt;your-password&gt;</code> (the password you chose)</li>
+    <li>Try: create a course, add a quiz, create a test student, enroll them, then log in as them.</li>
+  </ul>
+</section>
+
+<!-- ============ OPEN EDX ============ -->
+<section id="openedx">
+  <h2><span class="tag e">Open edX</span> 5. Open edX, explained</h2>
+  <p class="lead">Open edX was built by Harvard and MIT for very large online courses (MOOCs). It is written in <strong>Python</strong> (using the <strong>Django</strong> framework) and is split into <strong>many separate pieces</strong>.</p>
+
+  <h3>5.1 The big idea: two apps, many helpers</h3>
+  <div class="card">
+    <p>Open edX has two main web applications that come from the same code base:</p>
+    <ul>
+      <li><strong>LMS</strong> is the learner site. Students browse, enroll, and learn here.</li>
+      <li><strong>Studio (CMS)</strong> is the authoring site. Course creators build and publish courses here.</li>
+    </ul>
+    <p>Around them sit helpers: databases, a job runner, a search engine, and separate frontend apps.</p>
+  </div>
+  <div class="simple"><strong class="t">In simple words:</strong> a restaurant. Studio is the kitchen where the menu (course) is created. The LMS is the dining room where customers (learners) enjoy it. Helpers like the pantry (databases) and the delivery crew (job runners) work in the background.</div>
+
+  <h3>5.2 What makes it different from Moodle</h3>
+  <div class="grid">
+    <div class="card"><h4>Course content = XBlocks</h4><p>Each piece of a course (video, problem, text) is an <strong>XBlock</strong>, a small component. Developers can write new XBlocks.</p></div>
+    <div class="card"><h4>Two databases</h4><p><strong>MySQL</strong> stores people, enrollments, and grades. <strong>MongoDB</strong> stores the course content itself, with version history, a bit like Git for courses.</p></div>
+    <div class="card"><h4>Separate frontend apps</h4><p>The modern learner pages are separate <strong>React</strong> apps ("micro-frontends") that call the backend over an API.</p></div>
+    <div class="card"><h4>Job runners</h4><p><strong>Celery</strong> workers do slow jobs (grading reports, emails) in the background, fed through <strong>Redis</strong>.</p></div>
+  </div>
+
+  <h3>5.3 How Open edX is built (the pieces)</h3>
+  <div class="layers" role="img" aria-label="Open edX pieces: browser, Caddy web proxy, learner frontend apps and LMS and Studio, workers, data stores">
+    <div class="box"><b>1. Your browser</b><span>local.openedx.io, studio.local.openedx.io, apps.local.openedx.io</span></div>
+    <div class="box e"><b>2. Caddy (the front door)</b><span>Receives every request and sends it to the right app</span></div>
+    <div class="box e"><b>3. The apps</b><span>LMS (learners) · Studio (authors) · MFE (the React pages)</span></div>
+    <div class="box e"><b>4. Background workers</b><span>Celery workers for the LMS and for Studio, fed by Redis</span></div>
+    <div class="box g"><b>5. Data stores</b><span>MySQL (people &amp; grades) · MongoDB (course content) · Redis (job queue &amp; cache) · Meilisearch (search)</span></div>
+  </div>
+
+  <h3>5.4 What happens when you open a course</h3>
+  <div class="flow" role="img" aria-label="Open edX flow: browser asks LMS, LMS redirects to learning app, learning app asks LMS API for data, data comes from databases">
+    <div class="box"><b>You click</b><small>a course link</small></div><div class="arrow" aria-hidden="true">→</div>
+    <div class="box e"><b>LMS</b><small>redirects you to the learning app</small></div><div class="arrow" aria-hidden="true">→</div>
+    <div class="box e"><b>Learning app (React)</b><small>loads in your browser</small></div><div class="arrow" aria-hidden="true">→</div>
+    <div class="box e"><b>LMS API</b><small>sends course data as JSON</small></div><div class="arrow" aria-hidden="true">→</div>
+    <div class="box g"><b>MySQL + MongoDB</b></div>
+  </div>
+  <p>So the LMS is partly a <strong>data service</strong>: the new frontend apps are separate programs that fetch data from it. Moodle, by comparison, builds the whole page on the server.</p>
+
+  <h3>5.5 Who can do what</h3>
+  <p>Open edX has <strong>several overlapping permission systems</strong> (Django permissions, rule objects, course roles, and enrollment checks). They work, but the answer to "can this person do this?" can be spread over several places. Moodle uses one system. This was a key lesson from our research.</p>
+
+  <h3>5.6 Extending Open edX</h3>
+  <p>There are four main ways:</p>
+  <ul>
+    <li><strong>XBlocks:</strong> new kinds of course content.</li>
+    <li><strong>Django plugins:</strong> whole add-on apps.</li>
+    <li><strong>Events:</strong> "something happened, react to it" (for example, a user enrolled).</li>
+    <li><strong>Filters:</strong> "pause, let me change this before it continues".</li>
+  </ul>
+
+  <h3>5.7 The two ways we looked at Open edX</h3>
+  <div class="careful"><strong class="t">Worth knowing:</strong> these are two different things on your disk.
+    <ol>
+      <li><strong>The source clone</strong> at <code>LMS/openedx/edx-platform</code> (about 196 MB, version Teak <code>release/teak.3</code>). We <em>read</em> this to write our research notes. <strong>It is not what is running.</strong></li>
+      <li><strong>The running system</strong> comes from <strong>pre-built Docker images</strong> that Tutor downloaded (about 17 GB in total, shared with other Docker images). You use this one in the browser.</li>
+    </ol>
+  </div>
+
+  <h3>5.8 How we set Open edX up</h3>
+  <ol>
+    <li><strong>First we only read the code.</strong> You didn't want something heavy running, so we cloned the source (shallow, only the Teak release) and wrote our notes from it.</li>
+    <li><strong>Later you asked to use it.</strong> We checked your machine: 31 GB RAM and plenty of disk, so it is fine.</li>
+    <li><strong>Installed Tutor</strong> (version 20.0.5), the official tool for running Open edX. It generates the Docker setup for us.</li>
+    <li><strong>Chose the website names</strong> <code>local.openedx.io</code> and <code>studio.local.openedx.io</code>. Those names point to your own computer (127.0.0.1).</li>
+    <li><strong>Ran <code>tutor local launch</code>.</strong> It downloaded the images, started the containers, and began building the databases.</li>
+    <li><strong>Hit a problem:</strong> earlier runs were cut off halfway, leaving one database table half-built, so the next run crashed with "table already exists". With your OK we dropped the empty, never-used database and ran setup again.</li>
+    <li><strong>Setup finished</strong> (about 1,227 database steps) with no errors.</li>
+    <li><strong>Created the admin user</strong> with <code>tutor local do createuser</code>.</li>
+  </ol>
+
+  <h3>5.9 The containers Open edX runs</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Container</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>lms</code></td><td>The learner website and its API.</td></tr>
+      <tr><td><code>cms</code></td><td>Studio, where courses are authored.</td></tr>
+      <tr><td><code>lms-worker</code>, <code>cms-worker</code></td><td>Background job runners (about 1.4 GB RAM each).</td></tr>
+      <tr><td><code>mfe</code></td><td>Serves the React frontend apps (login, learning, and so on).</td></tr>
+      <tr><td><code>caddy</code></td><td>The front door. Routes each web address to the right container.</td></tr>
+      <tr><td><code>mysql</code></td><td>People, enrollments, grades, settings.</td></tr>
+      <tr><td><code>mongodb</code></td><td>Course content.</td></tr>
+      <tr><td><code>redis</code></td><td>Job queue and fast cache.</td></tr>
+      <tr><td><code>meilisearch</code></td><td>Search.</td></tr>
+      <tr><td><code>smtp</code></td><td>Sends outgoing email.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>5.10 How you use it</h3>
+  <ul>
+    <li>Learner site: <a href="http://local.openedx.io">http://local.openedx.io</a></li>
+    <li>Studio: <a href="http://studio.local.openedx.io">http://studio.local.openedx.io</a></li>
+    <li>Login page: <a href="http://apps.local.openedx.io/authn/login">http://apps.local.openedx.io/authn/login</a></li>
+    <li>Log in with <code>admin@example.com</code> (username <code>admin</code>) / <code>&lt;your-password&gt;</code> (the password you chose)</li>
+    <li>Try: create a course in Studio, add a unit with text and a problem, publish, then view it on the learner site.</li>
+  </ul>
+</section>
+
+<!-- ============ COMPARE ============ -->
+<section id="compare">
+  <h2>6. Moodle and Open edX side by side</h2>
+  <p class="lead">Both solve the same problem in very different ways. Moodle keeps things together. Open edX splits things apart.</p>
+  <div class="scroll"><table>
+    <thead><tr><th></th><th><span class="tag m">Moodle</span></th><th><span class="tag e">Open edX</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Language</th><td>PHP</td><td>Python (Django) + React</td></tr>
+      <tr><th scope="row">Overall shape</th><td>One application</td><td>Two apps (LMS and Studio) + workers + separate frontend apps</td></tr>
+      <tr><th scope="row">Databases</th><td>One (PostgreSQL)</td><td>Two (MySQL + MongoDB), plus Redis and search</td></tr>
+      <tr><th scope="row">Course content</th><td>Rows in database tables</td><td>XBlocks stored in MongoDB, with version history</td></tr>
+      <tr><th scope="row">Add-ons</th><td>Plugins (47 slots)</td><td>XBlocks, Django plugins, events, filters</td></tr>
+      <tr><th scope="row">Permissions</th><td>One system (contexts + roles)</td><td>Several overlapping systems</td></tr>
+      <tr><th scope="row">Background jobs</th><td>Cron reads a to-do list from the database</td><td>Celery workers with a Redis queue</td></tr>
+      <tr><th scope="row">Pages built by</th><td>The server (templates)</td><td>Separate React apps calling an API</td></tr>
+      <tr><th scope="row">Setup effort</th><td>Light: 5 containers</td><td>Heavy: 11 containers and a long first setup</td></tr>
+      <tr><th scope="row">Good for</th><td>Schools and universities, simple to reason about</td><td>Large-scale online courses, flexible but more complex</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============ WHERE THINGS LIVE ============ -->
+<section id="where">
+  <h2>7. Where everything is stored</h2>
+  <p class="lead">Everything lives under <code>/home/tushar/LMS</code>, except the Docker images and volumes, which Docker keeps itself.</p>
+
+  <div class="tree">LMS/
+├─ README.md                       Project overview and checklist
+├─ walkthrough.html                This page
+├─ moodle/                         Moodle's source code (cloned, 4.5 branch, ~1.4 GB)
+│   └─ config.php                  The only file we added
+├─ moodle-docker/                  Moodle's official Docker kit
+│   └─ env.local.sh                Our settings (port 8000, PostgreSQL)
+├─ openedx/
+│   ├─ edx-platform/               Open edX source, for READING only (~196 MB)
+│   ├─ tutor-root/
+│   │   ├─ config.yml              Our Tutor settings
+│   │   ├─ env/                    Files Tutor generated for Docker
+│   │   └─ data/                   Open edX's real data (see below)
+│   ├─ env.local.sh                Points Tutor at tutor-root
+│   └─ launch.log                  Log of the setup run
+└─ architecture-notes/
+    ├─ moodle/                     13 research notes on Moodle
+    └─ openedx/                    Open edX notes + comparison</div>
+
+  <h3>Where the actual data is</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Data</th><th>Where</th><th>Safe if I just stop it?</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag m">Moodle</span> database (users, courses, grades)</td><td>A Docker-managed volume, mounted at <code>/var/lib/postgresql/data</code> in the database container. Docker keeps it under <code>/var/lib/docker/volumes/</code>.</td><td>Yes. Also survives <code>down</code>. Deleted by <code>down -v</code>.</td></tr>
+      <tr><td><span class="tag m">Moodle</span> uploaded files and caches ("moodledata")</td><td>Inside the web server container, at <code>/var/www/moodledata</code>.</td><td>Yes for <code>stop</code>. <strong>Lost if the container is removed</strong> (<code>down</code>), because it is not in a separate volume.</td></tr>
+      <tr><td><span class="tag m">Moodle</span> code</td><td><code>LMS/moodle</code> on your disk, shared into the container.</td><td>Yes.</td></tr>
+      <tr><td><span class="tag e">Open edX</span> MySQL data (~122 MB now)</td><td><code>LMS/openedx/tutor-root/data/mysql</code></td><td>Yes. Normal folder on your disk.</td></tr>
+      <tr><td><span class="tag e">Open edX</span> course content</td><td><code>LMS/openedx/tutor-root/data/mongodb</code></td><td>Yes.</td></tr>
+      <tr><td><span class="tag e">Open edX</span> other data</td><td><code>tutor-root/data/</code>: <code>lms</code>, <code>cms</code>, <code>redis</code>, <code>meilisearch</code>, <code>openedx-media</code></td><td>Yes.</td></tr>
+      <tr><td>Docker images (downloaded programs)</td><td>Docker's own storage (about 17 GB total on your machine)</td><td>Yes. Can be re-downloaded.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="careful"><strong class="t">Careful with Moodle:</strong> its uploaded files live inside the container. If you ever remove the Moodle containers, the database survives but uploaded files would not. Moving that folder into a proper volume would fix it, so ask me if you plan to keep real content there.</div>
+</section>
+
+<!-- ============ DAILY ============ -->
+<section id="daily">
+  <h2>8. Daily commands</h2>
+  <p class="lead">Run these in any terminal, such as the one inside Kiro (Terminal menu, then New Terminal).</p>
+
+  <h3><span class="tag m">Moodle</span></h3>
+<pre><code># Start
+cd /home/tushar/LMS/moodle-docker
+source ./env.local.sh
+bin/moodle-docker-compose start
+bin/moodle-docker-wait-for-db
+
+# Stop (keeps your data)
+bin/moodle-docker-compose stop
+</code></pre>
+  <p>Then open <a href="http://localhost:8000">http://localhost:8000</a>.</p>
+
+  <h3><span class="tag e">Open edX</span></h3>
+<pre><code># Start
+cd /home/tushar/LMS/openedx
+source ./env.local.sh
+tutor local start -d
+
+# Stop (keeps your data)
+tutor local stop
+
+# See what is running
+tutor local status
+</code></pre>
+  <p>Then open <a href="http://local.openedx.io">http://local.openedx.io</a>. It can take a minute or two after starting before pages respond.</p>
+
+  <h3>Checking what is running and how much it uses</h3>
+<pre><code>docker ps                 # list running containers
+docker stats --no-stream  # memory used by each one
+</code></pre>
+
+  <div class="careful"><strong class="t">Never run these without being sure:</strong>
+    <ul>
+      <li><code>docker compose ... down -v</code> or <code>tutor local dc down -v</code>: deletes the data.</li>
+      <li><code>docker system prune --volumes</code>: can delete volumes you still need.</li>
+    </ul>
+  </div>
+
+  <h3>How much of your computer they use</h3>
+  <p>Your machine has 31 GB of RAM. With both running, we measured about 6.5 GB in use. Open edX alone idles at roughly 4 to 5 GB and can rise to 7 to 9 GB when you are actively using it. Moodle adds about 1 to 2 GB. Stop whichever one you are not using.</p>
+</section>
+
+<!-- ============ LESSONS ============ -->
+<section id="lessons">
+  <h2>9. What we learned, for our own LMS later</h2>
+  <p class="lead">The research notes in <code>architecture-notes/</code> go deep. Here is the short version.</p>
+  <div class="grid">
+    <div class="card"><h4>Small core + plugins</h4><p>Both systems prove this is how a long-lived LMS survives. Plan for it from day one.</p></div>
+    <div class="card"><h4>One permission system</h4><p>Moodle's single "can this user do this here?" is cleaner than Open edX's several. Choose one and stay with it.</p></div>
+    <div class="card"><h4>Cache the course layout</h4><p>Both build a ready-made read copy of course structure for speed (Moodle's <em>modinfo</em>, Open edX's <em>CourseOverview</em>).</p></div>
+    <div class="card"><h4>Frontend as an API client</h4><p>Both treat the website as just another user of the API. Build one API for everything.</p></div>
+    <div class="card"><h4>Real job queue</h4><p>Use a proper queue instead of cron polling, plus a status table so users can see job progress.</p></div>
+    <div class="card"><h4>Start simple</h4><p>Start as one well-organised application with one database. Split it up only when real need appears.</p></div>
+  </div>
+  <p>Full details: <code>architecture-notes/moodle/overview/synthesis-lessons-for-node-lms.md</code> and <code>architecture-notes/openedx/synthesis-moodle-vs-openedx.md</code>.</p>
+</section>
+
+<!-- ============ GLOSSARY ============ -->
+<section id="glossary">
+  <h2>10. Glossary</h2>
+  <table>
+    <thead><tr><th>Word</th><th>Plain meaning</th></tr></thead>
+    <tbody>
+      <tr><td>LMS</td><td>Learning Management System: the website that runs online courses.</td></tr>
+      <tr><td>Enroll</td><td>Join a course.</td></tr>
+      <tr><td>Plugin</td><td>An add-on that gives the system a new feature.</td></tr>
+      <tr><td>Core</td><td>The central, essential part of the system.</td></tr>
+      <tr><td>Database</td><td>Organized storage for data, such as tables of users and courses.</td></tr>
+      <tr><td>PostgreSQL / MySQL</td><td>Two common databases that store data in tables.</td></tr>
+      <tr><td>MongoDB</td><td>A different kind of database that stores flexible, document-like data.</td></tr>
+      <tr><td>Redis</td><td>A very fast temporary store, used for caches and job queues.</td></tr>
+      <tr><td>Celery</td><td>Software that runs slow jobs in the background.</td></tr>
+      <tr><td>Cron</td><td>A timer that runs jobs on a schedule. Moodle's version of background work.</td></tr>
+      <tr><td>API</td><td>A way for programs to ask another program for data.</td></tr>
+      <tr><td>Frontend / Backend</td><td>What you see in the browser / what runs on the server.</td></tr>
+      <tr><td>MFE (micro-frontend)</td><td>A small separate web app for one part of the site, such as login or learning.</td></tr>
+      <tr><td>XBlock</td><td>Open edX's building block for course content (video, problem, text).</td></tr>
+      <tr><td>Studio / CMS</td><td>Open edX's course-authoring site.</td></tr>
+      <tr><td>Tutor</td><td>The official tool that installs and runs Open edX with Docker.</td></tr>
+      <tr><td>Docker / container / image</td><td>Ready-to-run packaged programs, explained in section 3.</td></tr>
+      <tr><td>Migration</td><td>A step that builds or changes the database structure. Open edX runs about 1,200 on first setup.</td></tr>
+      <tr><td>Context (Moodle)</td><td>A level in Moodle's tree (site, category, course, activity) where permissions apply.</td></tr>
+      <tr><td>Source code / clone</td><td>The program's written code / a downloaded copy of it from Git.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+</main>
+
+<footer>
+  Moodle 4.5 (<code>MOODLE_405_STABLE</code>) and Open edX Teak (<code>release/teak.3</code>, Tutor 20.0.5) · Local research setup only
+</footer>
+</body>
+</html>

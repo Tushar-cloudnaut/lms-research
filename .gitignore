@@ -1,0 +1,15 @@
+# Never commit runtime data, secrets, or the cloned upstream sources.
+# Those are re-created by following docs/setup-*.md.
+# Leading "/" anchors to the repo root so architecture-notes/moodle and
+# architecture-notes/openedx (the actual notes) are NOT ignored.
+tutor-root/
+/openedx/
+/moodle/
+/moodle-docker/
+/edx-platform/
+/graphify-out/
+launch.log
+*.log
+.env
+.env.*
+.DS_Store
